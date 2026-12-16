@@ -27,10 +27,10 @@ export const Ticker = () => (
   </div>
 );
 
-export const MarketingNavbar = ({ currentPage, onNavigate, onLogin }: any) => {
+export const MarketingNavbar = ({ currentPage, onNavigate }: any) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const drawerRef = React.useRef<HTMLDivElement>(null);
+  const drawerRef = React.useRef<HTMLElement>(null);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -40,36 +40,28 @@ export const MarketingNavbar = ({ currentPage, onNavigate, onLogin }: any) => {
   }, []);
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        isDrawerOpen &&
-        drawerRef.current &&
-        !drawerRef.current.contains(event.target as Node) &&
-        buttonRef.current &&
-        !buttonRef.current.contains(event.target as Node)
-      ) {
-        setIsDrawerOpen(false);
-      }
+    if (!isDrawerOpen) return;
+    const dismissOutside = (event: Event) => {
+      if (event.target instanceof Node && !drawerRef.current?.contains(event.target) && !buttonRef.current?.contains(event.target)) setIsDrawerOpen(false);
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsDrawerOpen(false);
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setIsDrawerOpen(false);
+      buttonRef.current?.focus();
     };
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', dismissOutside);
+    document.addEventListener('focusin', dismissOutside);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('pointerdown', dismissOutside);
+      document.removeEventListener('focusin', dismissOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isDrawerOpen]);
 
-  const navLinks = [
-    { name: 'Over Ons', id: 'about' },
-    { name: 'Werkwijze', id: 'process' },
-    { name: 'Vacatures', id: 'careers' },
-    { name: 'Aanmelden', id: 'register' },
-  ];
-
   const handleNavClick = (id: string) => {
+    if (isDrawerOpen) buttonRef.current?.focus();
     onNavigate(id);
     setIsDrawerOpen(false);
   };
@@ -95,40 +87,13 @@ export const MarketingNavbar = ({ currentPage, onNavigate, onLogin }: any) => {
             VVC<span className="text-[#e6007e]">.</span>
           </span>
         </a>
-
-        {/* Desktop Elegant Center Links */}
-        <nav id="inlineDesktopNav" className="hidden md:flex items-center gap-8 text-xs font-semibold uppercase tracking-widest text-zinc-400">
-          {navLinks.map((link) => {
-            const isActive = currentPage === link.id;
-            return (
-              <button
-                key={link.id}
-                onClick={() => handleNavClick(link.id)}
-                className={`hover:text-white transition-colors flex items-center gap-1.5 cursor-pointer relative py-1 ${
-                  isActive ? 'text-white' : ''
-                }`}
-              >
-                {isActive && <span className="w-1.5 h-1.5 rounded-full bg-pink-500 animate-pulse"></span>}
-                {link.name}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Right Actions: Member Portal link & Custom 3-Bar Hamburger */}
-        <div className="flex items-center gap-4">
-          <a
-            href="https://login.verdienendevrienden.club/"
-            className="hidden sm:inline-flex text-xs font-bold uppercase tracking-widest text-zinc-400 hover:text-white transition-colors"
-          >
-            Inloggen
-          </a>
-          
-          <button 
+        <div className="flex items-center">
+          <button type="button"
             ref={buttonRef}
             onClick={() => setIsDrawerOpen(!isDrawerOpen)}
-            className="relative w-10 h-10 flex flex-col items-center justify-center gap-1.5 text-white transition-colors focus:outline-none cursor-pointer group"
-            aria-label="Toggle Navigation Menu" 
+            className="relative w-10 h-10 flex flex-col items-center justify-center gap-1.5 text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 rounded-lg cursor-pointer group"
+            aria-label={isDrawerOpen ? "Menu sluiten" : "Menu openen"}
+            aria-controls="navDrawer" 
             aria-expanded={isDrawerOpen}
           >
             <span className={`w-6 h-0.5 bg-white transition-all duration-300 origin-center ${isDrawerOpen ? 'rotate-45 translate-y-2 bg-[#e6007e]' : 'group-hover:bg-[#e6007e]'}`}></span>
@@ -143,11 +108,10 @@ export const MarketingNavbar = ({ currentPage, onNavigate, onLogin }: any) => {
 
         {/* Interactive Slide-Down Navigation Menu Drawer */}
         {isDrawerOpen && (
-          <div 
+          <nav
             ref={drawerRef}
             id="navDrawer" 
-            className="absolute right-4 md:right-8 top-full mt-3 w-[calc(100vw-2rem)] sm:w-96 bg-[#09090e]/95 backdrop-blur-2xl border border-white/10 rounded-2xl p-4 shadow-[0_25px_60px_rgba(0,0,0,0.85)] z-[120] animate-in fade-in slide-in-from-top-2 duration-200"
-            role="dialog"
+            className="absolute right-4 md:right-8 top-full mt-3 w-[calc(100vw-2rem)] sm:w-96 max-h-[calc(100dvh-6rem)] overflow-y-auto bg-[#09090e]/95 backdrop-blur-2xl border border-white/10 rounded-2xl p-4 shadow-[0_25px_60px_rgba(0,0,0,0.85)] z-[120] animate-in fade-in slide-in-from-top-2 duration-200"
             aria-label="Navigatiemenu"
           >
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
@@ -161,6 +125,7 @@ export const MarketingNavbar = ({ currentPage, onNavigate, onLogin }: any) => {
               <li>
                 <button 
                   onClick={() => handleNavClick('home')}
+                aria-current={currentPage === 'home' ? 'page' : undefined}
                   className="w-full group flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-all text-left cursor-pointer"
                 >
                   <div>
@@ -173,6 +138,7 @@ export const MarketingNavbar = ({ currentPage, onNavigate, onLogin }: any) => {
               <li>
                 <button 
                   onClick={() => handleNavClick('about')}
+                aria-current={currentPage === 'about' ? 'page' : undefined}
                   className="w-full group flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-all text-left cursor-pointer"
                 >
                   <div>
@@ -185,6 +151,7 @@ export const MarketingNavbar = ({ currentPage, onNavigate, onLogin }: any) => {
               <li>
                 <button 
                   onClick={() => handleNavClick('process')}
+                aria-current={currentPage === 'process' ? 'page' : undefined}
                   className="w-full group flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-all text-left cursor-pointer"
                 >
                   <div>
@@ -197,6 +164,7 @@ export const MarketingNavbar = ({ currentPage, onNavigate, onLogin }: any) => {
               <li>
                 <button 
                   onClick={() => handleNavClick('careers')}
+                aria-current={currentPage === 'careers' ? 'page' : undefined}
                   className="w-full group flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-all text-left cursor-pointer"
                 >
                   <div>
@@ -226,7 +194,7 @@ export const MarketingNavbar = ({ currentPage, onNavigate, onLogin }: any) => {
                   className="group flex items-center justify-between p-3 rounded-xl hover:bg-white/5 transition-all"
                 >
                   <div>
-                    <div className="text-sm font-semibold text-white group-hover:text-pink-400 transition-colors">Member Dashboard / CRM</div>
+                    <div className="text-sm font-semibold text-white group-hover:text-pink-400 transition-colors">Inloggen bij Member Dashboard / CRM</div>
                     <div className="text-xs text-zinc-400">Centrale inlog voor partners en talent</div>
                   </div>
                   <span className="text-zinc-500 group-hover:text-pink-400 group-hover:translate-x-1 transition-all">↗</span>
@@ -237,12 +205,13 @@ export const MarketingNavbar = ({ currentPage, onNavigate, onLogin }: any) => {
             <div className="mt-4 pt-3 border-t border-white/10">
               <button 
                 onClick={() => handleNavClick('register')}
+                aria-current={currentPage === 'register' ? 'page' : undefined}
                 className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-semibold text-xs uppercase tracking-wider shadow-lg shadow-pink-600/30 transition-all text-center block cursor-pointer"
               >
                 Direct Aanmelden bij VVC.
               </button>
             </div>
-          </div>
+          </nav>
         )}
       </div>
     </header>
